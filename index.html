@@ -59,13 +59,7 @@ h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:8
 .dot.on{background:var(--done)}
 .note{color:var(--muted);font-size:13px;text-align:center;margin:16px 0 0}
 .note.warn{color:#ff9f0a}
-.panel{background:var(--card);border-radius:16px;padding:14px;margin-top:12px}
-.panel[hidden]{display:none}
-.panel p{margin:0 0 8px;font-size:13px;color:var(--muted)}
-.panel textarea{display:block;width:100%;height:84px;border:0;border-radius:10px;background:var(--bg);color:var(--text);font:13px/1.35 ui-monospace,Menlo,monospace;padding:10px;resize:none;margin-bottom:8px}
-.panel .row{display:flex;margin-bottom:14px}
-.pbtn{flex:1;border:0;border-radius:999px;background:var(--blue);color:#fff;font:inherit;font-size:16px;font-weight:600;padding:11px 14px;cursor:pointer}
-.panel .pmsg{color:var(--done);min-height:18px;margin:0}
+.note:empty{display:none}
 </style>
 </head>
 <body>
@@ -77,16 +71,6 @@ h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:8
   <button class="link" id="undo" hidden>Отменить последнюю отметку</button>
   <div class="hist"><h2>7 дней</h2><div class="days" id="days"></div></div>
   <p class="note" id="note"></p>
-  <button class="link" id="dataBtn">Данные: сохранить / загрузить</button>
-  <div class="panel" id="panel" hidden>
-    <p>Ваш код. Скопируйте и сохраните в заметках — потом его можно загрузить обратно.</p>
-    <textarea id="out" readonly></textarea>
-    <div class="row"><button class="pbtn" id="copy">Скопировать</button></div>
-    <p>Вставьте сохранённый код:</p>
-    <textarea id="inp" placeholder="Вставьте код сюда"></textarea>
-    <div class="row"><button class="pbtn" id="load">Загрузить</button></div>
-    <p class="pmsg" id="pmsg"></p>
-  </div>
 </main>
 <script>
 var SLOTS=[
@@ -151,44 +135,8 @@ document.getElementById('slots').addEventListener('click',function(e){
 document.getElementById('undo').addEventListener('click',undoLast);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) render(); });
 
-var noteEl=document.getElementById('note'), panel=document.getElementById('panel'), out=document.getElementById('out'), pmsg=document.getElementById('pmsg');
-if(storeOk){ noteEl.textContent='Отметки сохраняются в этом браузере на этом устройстве.'; }
-else{ noteEl.textContent='Этот просмотрщик не сохраняет данные: после закрытия отметки пропадут. Откройте файл в Chrome или сохраняйте код кнопкой ниже.'; noteEl.className='note warn'; }
-function say(m){ pmsg.textContent=m; }
-function exportCode(){
-  var o={};
-  Object.keys(data).sort().slice(-90).forEach(function(k){ if(Object.keys(data[k]).length) o[k]=data[k]; });
-  return JSON.stringify(o);
-}
-document.getElementById('dataBtn').addEventListener('click',function(){
-  panel.hidden=!panel.hidden;
-  if(!panel.hidden){ out.value=exportCode(); say(''); }
-});
-document.getElementById('copy').addEventListener('click',function(){
-  out.value=exportCode(); out.focus(); out.select(); out.setSelectionRange(0,out.value.length);
-  var ok=function(){ say('Скопировано.'); };
-  var bad=function(){ say('Не удалось скопировать автоматически — скопируйте выделенный текст вручную.'); };
-  var legacy=function(){ try{ if(document.execCommand('copy')) ok(); else bad(); }catch(e){ bad(); } };
-  try{
-    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(out.value).then(ok,legacy); }
-    else{ legacy(); }
-  }catch(e){ legacy(); }
-});
-document.getElementById('load').addEventListener('click',function(){
-  var txt=document.getElementById('inp').value.trim(), o, n=0;
-  try{ o=JSON.parse(txt); }catch(e){ say('Код не распознан. Вставьте его целиком.'); return; }
-  if(!o||typeof o!=='object'||Array.isArray(o)){ say('Код не распознан.'); return; }
-  Object.keys(o).forEach(function(k){
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!o[k]||typeof o[k]!=='object') return;
-    data[k]=data[k]||{};
-    SLOTS.forEach(function(s){
-      var v=o[k][s.id];
-      if(typeof v==='string'&&/^\d{2}:\d{2}$/.test(v)&&!data[k][s.id]){ data[k][s.id]=v; n++; }
-    });
-  });
-  save(); render(); out.value=exportCode();
-  say(n?('Загружено отметок: '+n+'.'):'Новых отметок в коде нет.');
-});
+var noteEl=document.getElementById('note');
+if(!storeOk){ noteEl.textContent='Здесь отметки не сохранятся после закрытия. Откройте страницу в Chrome или в приложении.'; noteEl.className='note warn'; }
 setInterval(render,60000);
 render();
 </script>
