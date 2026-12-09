@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Таблетки</title>
+<meta name="claude:search" content="Минималистичный трекер приёма таблеток в стиле iOS. Три клавиши-капсулы на панели, как у простой клавиатуры: утро, день и вечер. Нажимаешь после приёма — клавиша зеленеет и показывает время. Сверху счётчик за сегодня, внизу история за 7 дней. Данные хранятся в браузере; есть ручное копирование и загрузка кода данных.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f2f2f7; --card:#ffffff; --text:#000000; --muted:#8a8a8e; --line:#e5e5ea;
+  --tray:#d1d3d9; --key:#ffffff; --key-press:#e5e5ea; --key-shadow:#898a8d;
+  --blue:#007aff; --done:#248a3d; --on-done:#ffffff; --ring:#c7c7cc;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#000000; --card:#1c1c1e; --text:#ffffff; --muted:#8e8e93; --line:#2c2c2e;
+    --tray:#2c2c2e; --key:#636366; --key-press:#48484a; --key-shadow:#000000;
+    --blue:#0a84ff; --done:#30d158; --on-done:#000000; --ring:#8e8e93;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#000000; --card:#1c1c1e; --text:#ffffff; --muted:#8e8e93; --line:#2c2c2e;
+  --tray:#2c2c2e; --key:#636366; --key-press:#48484a; --key-shadow:#000000;
+  --blue:#0a84ff; --done:#30d158; --on-done:#000000; --ring:#8e8e93;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:460px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:8px 4px 2px}
+.date{color:var(--muted);font-size:17px;margin:0 4px 28px;text-transform:capitalize}
+.counter{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:0 0 28px}
+.counter b{font-size:84px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.counter span{font-size:22px;color:var(--muted)}
+.tray{background:var(--tray);border-radius:30px;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{appearance:none;-webkit-appearance:none;border:0;font:inherit;color:var(--text);background:var(--key);border-radius:999px;box-shadow:0 1px 0 var(--key-shadow);min-height:172px;padding:22px 4px 20px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;transition:transform .08s,background .12s}
+.key:active{transform:scale(.97);background:var(--key-press)}
+.key .name{font-size:19px;font-weight:600}
+.key.now .name{color:var(--blue)}
+.key .mark{width:36px;height:36px;border-radius:50%;border:2px solid var(--ring);display:flex;align-items:center;justify-content:center;color:var(--done)}
+.key .time{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:20px}
+.key.done{background:var(--done);color:var(--on-done);cursor:default}
+.key.done:active{transform:none;background:var(--done)}
+.key.done .mark{background:var(--on-done);border-color:var(--on-done)}
+.key.done .time{color:var(--on-done);opacity:.85}
+.link{display:block;margin:16px auto 0;background:none;border:0;color:var(--blue);font:inherit;font-size:17px;padding:8px 12px;cursor:pointer}
+.link[hidden]{display:none}
+.hist{background:var(--card);border-radius:16px;padding:14px 12px;margin-top:28px}
+.hist h2{font-size:13px;font-weight:400;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:0 4px 12px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.day small{display:block;color:var(--muted);font-size:13px;margin-bottom:8px}
+.day.today small{color:var(--text);font-weight:600}
+.dots{display:flex;flex-direction:column;gap:5px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dot.on{background:var(--done)}
+.note{color:var(--muted);font-size:13px;text-align:center;margin:16px 0 0}
+.note.warn{color:#ff9f0a}
+.panel{background:var(--card);border-radius:16px;padding:14px;margin-top:12px}
+.panel[hidden]{display:none}
+.panel p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.panel textarea{display:block;width:100%;height:84px;border:0;border-radius:10px;background:var(--bg);color:var(--text);font:13px/1.35 ui-monospace,Menlo,monospace;padding:10px;resize:none;margin-bottom:8px}
+.panel .row{display:flex;margin-bottom:14px}
+.pbtn{flex:1;border:0;border-radius:999px;background:var(--blue);color:#fff;font:inherit;font-size:16px;font-weight:600;padding:11px 14px;cursor:pointer}
+.panel .pmsg{color:var(--done);min-height:18px;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Таблетки</h1>
+  <p class="date" id="date"></p>
+  <div class="counter"><b id="count">0</b><span>из 3</span></div>
+  <div class="tray" id="slots"></div>
+  <button class="link" id="undo" hidden>Отменить последнюю отметку</button>
+  <div class="hist"><h2>7 дней</h2><div class="days" id="days"></div></div>
+  <p class="note" id="note"></p>
+  <button class="link" id="dataBtn">Данные: сохранить / загрузить</button>
+  <div class="panel" id="panel" hidden>
+    <p>Ваш код. Скопируйте и сохраните в заметках — потом его можно загрузить обратно.</p>
+    <textarea id="out" readonly></textarea>
+    <div class="row"><button class="pbtn" id="copy">Скопировать</button></div>
+    <p>Вставьте сохранённый код:</p>
+    <textarea id="inp" placeholder="Вставьте код сюда"></textarea>
+    <div class="row"><button class="pbtn" id="load">Загрузить</button></div>
+    <p class="pmsg" id="pmsg"></p>
+  </div>
+</main>
+<script>
+var SLOTS=[
+  {id:'m',name:'Утро',from:0,to:12},
+  {id:'d',name:'День',from:12,to:17},
+  {id:'e',name:'Вечер',from:17,to:24}
+];
+var CHECK='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var data={};
+try{ data=JSON.parse(localStorage.getItem('pills-v1')||'{}')||{}; }catch(e){ data={}; }
+function save(){ try{ localStorage.setItem('pills-v1',JSON.stringify(data)); }catch(e){} }
+var storeOk=false;
+try{ localStorage.setItem('pills-t','1'); storeOk=localStorage.getItem('pills-t')==='1'; localStorage.removeItem('pills-t'); }catch(e){ storeOk=false; }
+function p2(n){ return String(n).padStart(2,'0'); }
+function keyOf(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function today(){ return data[keyOf(new Date())]||{}; }
+function currentSlot(){ var h=new Date().getHours(); return SLOTS.filter(function(s){return h>=s.from&&h<s.to;})[0].id; }
+
+function mark(id){
+  var k=keyOf(new Date());
+  data[k]=data[k]||{};
+  if(data[k][id]) return;
+  var n=new Date();
+  data[k][id]=p2(n.getHours())+':'+p2(n.getMinutes());
+  save();
+  try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
+  render();
+}
+function undoLast(){
+  var k=keyOf(new Date()), t=data[k]||{}, last=null;
+  SLOTS.forEach(function(s){ if(t[s.id] && (!last || t[s.id]>=t[last])) last=s.id; });
+  if(last){ delete t[last]; save(); render(); }
+}
+
+function render(){
+  var now=new Date(), t=today(), cur=currentSlot(), done=0, html='';
+  document.getElementById('date').textContent=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  SLOTS.forEach(function(s){
+    var at=t[s.id]; if(at) done++;
+    html+='<button class="key'+(at?' done':'')+(!at&&s.id===cur?' now':'')+'" data-mark="'+s.id+'" aria-pressed="'+(at?'true':'false')+'">'+
+      '<span class="name">'+s.name+'</span>'+
+      '<span class="mark">'+(at?CHECK:'')+'</span>'+
+      '<span class="time">'+(at||'')+'</span></button>';
+  });
+  document.getElementById('slots').innerHTML=html;
+  document.getElementById('count').textContent=done;
+  document.getElementById('undo').hidden=done===0;
+
+  var dh='';
+  for(var i=6;i>=0;i--){
+    var d=new Date(); d.setDate(d.getDate()-i);
+    var rec=data[keyOf(d)]||{};
+    dh+='<div class="day'+(i===0?' today':'')+'"><small>'+d.toLocaleDateString('ru-RU',{weekday:'short'})+'</small><div class="dots">'+
+      SLOTS.map(function(s){return '<span class="dot'+(rec[s.id]?' on':'')+'"></span>';}).join('')+'</div></div>';
+  }
+  document.getElementById('days').innerHTML=dh;
+}
+
+document.getElementById('slots').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(b && b.dataset.mark) mark(b.dataset.mark);
+});
+document.getElementById('undo').addEventListener('click',undoLast);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) render(); });
+
+var noteEl=document.getElementById('note'), panel=document.getElementById('panel'), out=document.getElementById('out'), pmsg=document.getElementById('pmsg');
+if(storeOk){ noteEl.textContent='Отметки сохраняются в этом браузере на этом устройстве.'; }
+else{ noteEl.textContent='Этот просмотрщик не сохраняет данные: после закрытия отметки пропадут. Откройте файл в Chrome или сохраняйте код кнопкой ниже.'; noteEl.className='note warn'; }
+function say(m){ pmsg.textContent=m; }
+function exportCode(){
+  var o={};
+  Object.keys(data).sort().slice(-90).forEach(function(k){ if(Object.keys(data[k]).length) o[k]=data[k]; });
+  return JSON.stringify(o);
+}
+document.getElementById('dataBtn').addEventListener('click',function(){
+  panel.hidden=!panel.hidden;
+  if(!panel.hidden){ out.value=exportCode(); say(''); }
+});
+document.getElementById('copy').addEventListener('click',function(){
+  out.value=exportCode(); out.focus(); out.select(); out.setSelectionRange(0,out.value.length);
+  var ok=function(){ say('Скопировано.'); };
+  var bad=function(){ say('Не удалось скопировать автоматически — скопируйте выделенный текст вручную.'); };
+  var legacy=function(){ try{ if(document.execCommand('copy')) ok(); else bad(); }catch(e){ bad(); } };
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(out.value).then(ok,legacy); }
+    else{ legacy(); }
+  }catch(e){ legacy(); }
+});
+document.getElementById('load').addEventListener('click',function(){
+  var txt=document.getElementById('inp').value.trim(), o, n=0;
+  try{ o=JSON.parse(txt); }catch(e){ say('Код не распознан. Вставьте его целиком.'); return; }
+  if(!o||typeof o!=='object'||Array.isArray(o)){ say('Код не распознан.'); return; }
+  Object.keys(o).forEach(function(k){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!o[k]||typeof o[k]!=='object') return;
+    data[k]=data[k]||{};
+    SLOTS.forEach(function(s){
+      var v=o[k][s.id];
+      if(typeof v==='string'&&/^\d{2}:\d{2}$/.test(v)&&!data[k][s.id]){ data[k][s.id]=v; n++; }
+    });
+  });
+  save(); render(); out.value=exportCode();
+  say(n?('Загружено отметок: '+n+'.'):'Новых отметок в коде нет.');
+});
+setInterval(render,60000);
+render();
+</script>
+</body>
+</html>
